@@ -2,11 +2,11 @@
 
 Web app para el móvil para llevar las cargas, el consumo y las revisiones del coche eléctrico. Está en español y en modo oscuro.
 
-- **Inicio:** fecha de la próxima revisión (por tiempo o por km, lo que llegue antes), avisos de mantenimiento pendiente, km actuales, gasto del mes y consumo.
+- **Inicio:** foto de tu coche (tócala para ponerla o cambiarla), km hechos, el próximo mantenimiento y la fecha de la próxima revisión oficial (por tiempo o por km, lo que llegue antes), más el resto del plan de mantenimiento.
+- **Ahorro:** cuánto llevas ahorrado frente a tu coche de gasolina, lo que habrías pagado en gasolina y lo que has pagado cargando, el coste cada 100 km de los dos y el ahorro al año si sigues a este ritmo.
 - **Nueva carga (+):** kWh, lugar, velocidad, fecha, km del coche y precio. En los lugares con precio fijo (por ejemplo MAD7 a 0,21 €/kWh) el precio total se calcula solo.
-- **Cargas:** historial por meses. Pulsa una carga para editarla o borrarla.
-- **Resumen:** gasto total, precio medio por kWh, consumo real (kWh/100 km), coste por 100 km y por km, ahorro frente a gasolina, gasto por mes, desglose por lugar y por velocidad, cuánta carga rápida haces y la carga más barata y más cara.
-- **Ajustes:** fecha de entrega, km, intervalo de revisión, lugares y precios, coche de gasolina para comparar, historial de mantenimiento y copias de seguridad.
+- **Cargas:** resumen (gasto total, precio medio por kWh, consumo real, coste por 100 km y por km, gasto por mes, desglose por lugar y por velocidad, carga más barata y más cara) y debajo el historial por meses. Pulsa una carga para editarla o borrarla.
+- **Ajustes:** fecha de entrega, km, intervalo de revisión, lugares y precios, tu otro coche de gasolina para comparar, historial de mantenimiento y copias de seguridad.
 - Los datos se guardan **solo en tu móvil** (localStorage). Nada se sube a ningún servidor.
 
 ## Publicarla en GitHub Pages
@@ -30,7 +30,7 @@ Web app para el móvil para llevar las cargas, el consumo y las revisiones del c
 
 ## Copias de seguridad
 
-**Ajustes → Exportar copia** descarga un `.json`. Con **Importar copia** lo restauras en otro móvil. **Exportar cargas (.csv)** te da las cargas para abrirlas en Excel o en Sheets.
+**Ajustes → Exportar copia** descarga un `.json` (la foto del coche no va en la copia). Con **Importar copia** lo restauras en otro móvil. **Exportar cargas (.csv)** te da las cargas para abrirlas en Excel o en Sheets.
 Si desinstalas la app o borras los datos de Chrome, se pierden los datos. Exporta una copia de vez en cuando.
 
 ## Actualizar la app

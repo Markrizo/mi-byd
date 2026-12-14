@@ -38,7 +38,11 @@ const P = {
   wrench: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z',
   check: 'M5 12l5 5 9-10',
   alert: 'M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
-  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  trend: 'M3 17l6-6 4 4 8-8M14 7h7v7',
+  gauge: 'M12 14l4-4M3.5 18a9.5 9.5 0 1 1 17 0',
+  camera: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  car: 'M3 16v-3l2-5a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 8l2 5v3a1 1 0 0 1-1 1h-1M3 16a1 1 0 0 0 1 1h1M9 17h6M3 13h18M7.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM16.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'
 };
 
 // ---------- Utilidades ----------
@@ -129,6 +133,30 @@ function save() {
 }
 
 let D = load();
+
+// Foto del coche: aparte de los datos para que las copias .json sigan siendo pequeñas.
+const FOTO_KEY = 'miByd.foto';
+function loadFoto() { try { return localStorage.getItem(FOTO_KEY); } catch (e) { return null; } }
+let FOTO = loadFoto();
+function setFoto(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1000;
+      const sc = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      const url = cv.toDataURL('image/jpeg', 0.82);
+      try { localStorage.setItem(FOTO_KEY, url); FOTO = url; render.keep = true; render(); toast('Foto guardada'); }
+      catch (e) { toast('La foto no cabe: prueba con otra'); }
+    };
+    img.onerror = () => toast('No se pudo leer la foto');
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
 const S = { tab: 'inicio', sheet: null, form: null, toast: null };
 
 const lugarById = (id) => D.cfg.lugares.find((l) => l.id === id) || { id, nombre: id || 'Sin lugar', precio: null };
@@ -241,7 +269,7 @@ function render() {
   let html = '';
   if (S.tab === 'inicio') html = screenInicio();
   else if (S.tab === 'cargas') html = screenCargas();
-  else if (S.tab === 'resumen') html = screenResumen();
+  else if (S.tab === 'ahorro') html = screenAhorro();
   else html = screenAjustes();
   html += tabbar();
   if (S.sheet) html += `<div class="backdrop" data-act="close"></div>` + renderSheet();
@@ -253,9 +281,9 @@ function tabbar() {
   const t = (id, label, path) => `<button class="tab ${S.tab === id ? 'on' : ''}" data-act="tab" data-v="${id}">${icon(path, 24)}<span>${label}</span></button>`;
   return `<nav class="tabbar" aria-label="Principal">
     ${t('inicio', 'Inicio', P.home)}
-    ${t('cargas', 'Cargas', P.list)}
+    ${t('ahorro', 'Ahorro', P.trend)}
     <button class="fab" data-act="new" aria-label="Nueva carga">${icon(P.plus, 28, 2.4)}</button>
-    ${t('resumen', 'Resumen', P.chart)}
+    ${t('cargas', 'Cargas', P.list)}
     ${t('ajustes', 'Ajustes', P.gear)}
   </nav>`;
 }
@@ -290,65 +318,108 @@ function maintRow(st) {
 function screenInicio() {
   const rev = maintStatus(MAINT[0]);
   const others = MAINT.slice(1).map(maintStatus).sort((a, b) => (a.due < b.due ? -1 : 1));
-  const all = stats(D.cargas);
-  const mes = stats(D.cargas.filter((c) => monthKey(c.fecha) === thisMonth()));
+  const next = others[0];
+  const rest = others.slice(1);
   const p = pace();
-  const lastC = sortedCargas().slice(-1)[0];
   const color = rev.state === 'late' ? 'var(--red)' : rev.state === 'soon' ? 'var(--orange)' : 'var(--green)';
   const reasonTxt = rev.reason === 'km'
     ? `Llegarás a los ${km(rev.dueKm)} antes de que se cumplan ${rev.def[rev.last ? 'every' : 'first'][0]} meses.`
     : `Se cumplen ${rev.def[rev.last ? 'every' : 'first'][0]} meses antes de llegar a los ${km(rev.dueKm)}.`;
-  const late = others.filter((s) => s.state === 'late');
+  const nextCls = next.state === 'late' ? 'k-late' : next.state === 'soon' ? 'k-dc' : 'k-mant';
+  const nextCol = next.state === 'late' ? 'var(--red)' : next.state === 'soon' ? 'var(--orange)' : 'var(--text)';
+  const nextWho = next.item.who === 'Tú' ? 'Lo haces tú' : next.item.who;
+  const nextEvery = next.def.every[0] && !next.def.every[1] ? (next.def.every[0] === 1 ? 'cada mes' : 'cada ' + next.def.every[0] + ' meses') : (next.dueKm != null ? 'a los ' + km(next.dueKm) : '');
+
+  const foto = FOTO
+    ? `<label class="car-photo has" aria-label="Cambiar la foto del coche"><img src="${FOTO}" alt="${esc(D.cfg.coche)}"><span class="car-photo-edit">${icon(P.camera, 16)} Cambiar</span><input type="file" accept="image/*" data-act="foto" class="hide"></label>`
+    : `<label class="car-photo"><span class="car-photo-empty">${icon(P.car, 56, 1.4)}<span>Toca para poner la foto de tu coche</span></span><input type="file" accept="image/*" data-act="foto" class="hide"></label>`;
 
   return `<main class="screen">
-    ${head('Mi BYD', D.cfg.coche)}
+    ${head('Mi BYD', 'Hola')}
+    ${foto}
+    <div class="car-name"><p>${esc(D.cfg.coche)}</p><p class="small muted">Entregado el ${fmtLong(D.cfg.entrega)}</p></div>
+
+    <section class="card km-card">
+      <span class="km-ic">${icon(P.gauge, 24)}</span>
+      <div class="km-txt"><span class="small muted">Kilómetros hechos</span><span class="km-big">${km(currentKm())}</span><span class="xs muted">${fmtN(p.v, 0)} km al día · unos ${fmtN(p.v * 365)} al año${p.real ? '' : ' (estimado)'}</span></div>
+    </section>
+
     <section class="card">
-      <div class="row-between"><span class="muted small">Próxima revisión${rev.count ? ' · nº ' + (rev.count + 1) : ''}</span><span class="small" style="color:${color};font-weight:600">${rev.state === 'late' ? 'Toca ya' : inDays(rev.days)}</span></div>
+      <span class="muted small">Próximo mantenimiento</span>
+      <button class="mov ${nextCls}" data-act="maint" data-id="${next.item.id}" style="min-height:44px">
+        <span class="ic">${icon(next.state === 'late' ? P.alert : P.wrench, 19)}</span>
+        <span class="txt"><span class="t" style="font-size:17px;white-space:normal">${esc(next.item.name)}</span><span class="s" style="font-size:13px">${esc(nextWho)}${nextEvery ? ' · ' + nextEvery : ''}</span></span>
+        <span class="a2"><span class="a" style="color:${nextCol}">${next.state === 'late' ? 'Pendiente' : fmtDate(next.due, false)}</span><span class="s">${next.state === 'late' ? '' : inDays(next.days)}</span></span>
+      </button>
+      <div class="divider"></div>
+      <div class="row-between"><span class="muted small">Revisión oficial en el taller${rev.count ? ' · nº ' + (rev.count + 1) : ''}</span><span class="small" style="color:${color};font-weight:600">${rev.state === 'late' ? 'Toca ya' : inDays(rev.days)}</span></div>
       <p class="big-date">${fmtLong(rev.due)}</p>
       <div class="bar"><span style="width:${Math.round(rev.prog * 100)}%;background:${color}"></span></div>
       <p class="hero-sub">${rev.kmLeft > 0 ? 'Faltan ' + km(rev.kmLeft) + '. ' : ''}${reasonTxt}</p>
-      <p class="hint">Calculado con ${p.real ? 'tu media real' : 'tu estimación'} de ${fmtN(p.v * 365)} km al año (${fmtN(p.v, 0)} km al día).</p>
-      <button class="pill-btn" data-act="maint" data-id="rev" style="align-self:flex-start">${icon(P.check, 18, 2)} Marcar como hecha</button>
+      <button class="pill-btn" data-act="maint" data-id="rev" style="align-self:flex-start">${icon(P.check, 18, 2)} Marcar revisión como hecha</button>
     </section>
 
-    ${late.length ? `<ul class="list">${late.map(maintRow).join('')}</ul>` : ''}
-
-    <section class="card">
-      <div class="grid2">
-        <div class="stat"><span class="k">Km actuales</span><span class="v">${km(currentKm())}</span></div>
-        <div class="stat"><span class="k">Gasto este mes</span><span class="v">${eur(mes.eur)}</span></div>
-        <div class="stat"><span class="k">Consumo medio</span><span class="v">${all.cons != null ? fmtN(all.cons, 1) + ' <span class="small muted">kWh/100</span>' : '—'}</span></div>
-        <div class="stat"><span class="k">Coste por 100 km</span><span class="v">${eur(all.c100)}</span></div>
-      </div>
-      ${all.cons == null ? '<p class="hint">El consumo y el coste por km salen a partir de la segunda carga con kilómetros.</p>' : ''}
-    </section>
-
-    <div class="row-between"><h2 class="h2">Última carga</h2>${D.cargas.length ? '<button class="link" data-act="tab" data-v="cargas">Ver todas</button>' : ''}</div>
-    ${lastC ? `<ul class="list">${cargaRow(lastC)}</ul>` : `<button class="ghost" data-act="new">${icon(P.plus, 18, 2)} Apunta tu primera carga</button>`}
-
-    <h2 class="h2">Mantenimiento</h2>
-    <ul class="list">${others.map(maintRow).join('')}</ul>
+    <h2 class="h2">Todo el mantenimiento</h2>
+    <ul class="list">${rest.map(maintRow).join('')}</ul>
     <p class="hint">Según el manual del ATTO 3. Pulsa uno para marcarlo como hecho.</p>
   </main>`;
 }
 
-function screenCargas() {
-  const cs = sortedCargas().reverse();
-  if (!cs.length) {
-    return `<main class="screen">${head('Cargas', 'Historial')}
-      <div class="empty">Aún no has apuntado ninguna carga.<br>Pulsa <b>+</b> cada vez que cargues el coche.</div></main>`;
+function screenAhorro() {
+  const r = stats(D.cargas);
+  const c = D.cfg;
+  const gas100 = c.gasL100 * c.gasPrecio;
+  const otro = `<section class="card cmp">
+      <div class="row-between"><h2 class="h2" style="font-size:17px">Tu otro coche</h2><button class="link" data-act="cfg-gas">Cambiar</button></div>
+      <div class="row-between"><span class="muted">Consumo</span><span>${fmtN(c.gasL100, 1)} L/100 km</span></div>
+      <div class="row-between"><span class="muted">Precio de la gasolina</span><span>${fmtN(c.gasPrecio, 2)} €/L</span></div>
+      <p class="hint">El ahorro compara lo que gastas cargando con lo que habrías pagado en gasolina haciendo los mismos km.</p>
+    </section>`;
+  if (r.gas == null) {
+    return `<main class="screen">${head('Ahorro', 'Frente a tu coche de gasolina')}
+      <div class="empty">El ahorro sale a partir de la segunda carga con kilómetros. Apunta tus cargas con <b>+</b> y aquí verás cuánto te ahorras.</div>
+      ${otro}</main>`;
   }
-  const groups = {};
-  cs.forEach((c) => { (groups[monthKey(c.fecha)] = groups[monthKey(c.fecha)] || []).push(c); });
-  const html = Object.keys(groups).map((k) => {
-    const [y, m] = k.split('-').map(Number);
-    const g = groups[k];
-    const tot = g.reduce((s, c) => s + (c.precio || 0), 0);
-    const kwh = g.reduce((s, c) => s + (c.kwh || 0), 0);
-    return `<p class="month-h"><span>${MONTHS[m - 1]} ${y}</span><span>${eur(tot)} · ${fmtN(kwh, 1)} kWh</span></p>
-      <ul class="list">${g.map(cargaRow).join('')}</ul>`;
-  }).join('');
-  return `<main class="screen">${head('Cargas', cs.length + (cs.length === 1 ? ' carga' : ' cargas'))}${html}</main>`;
+  const p = pace();
+  const kmAno = p.v * 365;
+  const gasAno = kmAno * gas100 / 100;
+  const elAno = kmAno * r.c100 / 100;
+  const pctEl = r.gas > 0 ? Math.max(0, Math.min(100, (r.eurUsed / r.gas) * 100)) : 0;
+  const dif100 = gas100 - r.c100;
+  return `<main class="screen">
+    ${head('Ahorro', 'Frente a tu coche de gasolina')}
+    <section class="card save-hero">
+      <span class="small" style="color:#86EFAC">${r.ahorro >= 0 ? 'Llevas ahorrado' : 'Llevas gastado de más'}</span>
+      <p class="hero-amount ${r.ahorro >= 0 ? 'green' : 'red'}">${eur(Math.abs(r.ahorro))}</p>
+      <p class="hero-sub" style="color:#D4D4D8">En ${km(r.kmSpan)} desde que apuntas cargas. Son ${fmtN(r.litros)} litros de gasolina que no has comprado.</p>
+    </section>
+
+    <section class="card">
+      <h2 class="h2" style="font-size:17px">Lo que has gastado</h2>
+      <div class="cmp-bar"><div class="row-between"><span>Con gasolina habrías pagado</span><b>${eur(r.gas)}</b></div><div class="hbar thick"><span style="width:100%;background:var(--orange)"></span></div></div>
+      <div class="cmp-bar"><div class="row-between"><span>Con el BYD has pagado</span><b>${eur(r.eurUsed)}</b></div><div class="hbar thick"><span style="width:${pctEl.toFixed(1)}%;background:var(--green)"></span></div></div>
+    </section>
+
+    <section class="card">
+      <h2 class="h2" style="font-size:17px">Cada 100 km</h2>
+      <div class="grid2">
+        <div class="stat"><span class="k">Gasolina</span><span class="v orange">${eur(gas100)}</span></div>
+        <div class="stat"><span class="k">BYD</span><span class="v green">${eur(r.c100)}</span></div>
+      </div>
+      <p class="hint">${dif100 >= 0 ? 'Ahorras ' + eur(dif100) + ' cada 100 km, un ' + Math.round((dif100 / gas100) * 100) + '% menos.' : 'Te cuesta ' + eur(-dif100) + ' más cada 100 km.'}</p>
+    </section>
+
+    <section class="card cmp">
+      <h2 class="h2" style="font-size:17px">Si sigues a este ritmo</h2>
+      <div class="row-between"><span class="muted">Km al año</span><span>${km(kmAno)}</span></div>
+      <div class="row-between"><span class="muted">Gasolina al año</span><span>${eur(gasAno, 0)}</span></div>
+      <div class="row-between"><span class="muted">BYD al año</span><span>${eur(elAno, 0)}</span></div>
+      <div class="divider"></div>
+      <div class="row-between"><span>Ahorro al año</span><span class="${gasAno - elAno >= 0 ? 'green' : 'red'}" style="font-size:20px">≈ ${eur(gasAno - elAno, 0)}</span></div>
+    </section>
+
+    ${otro}
+  </main>`;
 }
 
 function barList(obj, labelFn, total) {
@@ -381,16 +452,30 @@ function monthChart() {
       <span class="lbl ${x.cur ? 'cur' : ''}">${MONTHS_SHORT[x.m]}</span></div>`).join('')}</div>`;
 }
 
-function screenResumen() {
+function cargasHist() {
+  const cs = sortedCargas().reverse();
+  const groups = {};
+  cs.forEach((c) => { (groups[monthKey(c.fecha)] = groups[monthKey(c.fecha)] || []).push(c); });
+  return Object.keys(groups).map((k) => {
+    const [y, m] = k.split('-').map(Number);
+    const g = groups[k];
+    const tot = g.reduce((s, c) => s + (c.precio || 0), 0);
+    const kwh = g.reduce((s, c) => s + (c.kwh || 0), 0);
+    return `<p class="month-h"><span>${MONTHS[m - 1]} ${y}</span><span>${eur(tot)} · ${fmtN(kwh, 1)} kWh</span></p>
+      <ul class="list">${g.map(cargaRow).join('')}</ul>`;
+  }).join('');
+}
+
+function screenCargas() {
   const r = stats(D.cargas);
   if (!r.n) {
-    return `<main class="screen">${head('Resumen', 'Tus datos de carga')}
-      <div class="empty">Cuando apuntes cargas, aquí verás lo que gastas, tu consumo real, el ahorro frente a gasolina y dónde te sale más barato cargar.</div></main>`;
+    return `<main class="screen">${head('Cargas', 'Resumen e historial')}
+      <div class="empty">Aún no has apuntado ninguna carga.<br>Pulsa <b>+</b> cada vez que cargues el coche y aquí verás lo que gastas, tu consumo y dónde te sale más barato cargar.</div></main>`;
   }
   const lastC = sortedCargas().slice(-1)[0];
   const sinceLast = daysBetween(lastC.fecha, todayISO());
   return `<main class="screen">
-    ${head('Resumen', r.n + (r.n === 1 ? ' carga' : ' cargas') + ' apuntadas')}
+    ${head('Cargas', 'Resumen de tus ' + r.n + (r.n === 1 ? ' carga' : ' cargas'))}
     <section class="card">
       <span class="muted small">Gasto total en carga</span>
       <p class="hero-amount">${eur(r.eur)}</p>
@@ -414,15 +499,6 @@ function screenResumen() {
       ${r.kwh > 0 && r.dcKwh / r.kwh > 0.5 ? '<p class="warn">Más de la mitad de tu energía es carga rápida. Para cuidar la batería conviene que la mayoría sea en AC.</p>' : ''}
     </section>
 
-    ${r.gas != null ? `<section class="card cmp">
-      <h2 class="h2" style="font-size:17px">Frente a gasolina</h2>
-      <div class="row-between"><span class="muted">En gasolina habrías gastado</span><span>${eur(r.gas)}</span></div>
-      <div class="row-between"><span class="muted">En electricidad has gastado</span><span>${eur(r.eurUsed)}</span></div>
-      <div class="divider"></div>
-      <div class="row-between"><span>Ahorro</span><span class="${r.ahorro >= 0 ? 'green' : 'red'}" style="font-size:20px">${eur(r.ahorro)}</span></div>
-      <p class="hint">${fmtN(r.litros)} litros de gasolina que no has comprado. Comparado con un coche de ${fmtN(D.cfg.gasL100, 1)} L/100 km a ${fmtN(D.cfg.gasPrecio, 2)} €/L (lo cambias en Ajustes).</p>
-    </section>` : ''}
-
     <section class="card">
       <div class="row-between"><h2 class="h2" style="font-size:17px">Gasto por mes</h2><span class="small muted">Este mes: ${eur(stats(D.cargas.filter((c) => monthKey(c.fecha) === thisMonth())).eur)}</span></div>
       ${monthChart()}
@@ -442,6 +518,9 @@ function screenResumen() {
       <div class="divider"></div>
       <div class="row-between"><span class="muted">Última carga</span><span>${sinceLast === 0 ? 'hoy' : 'hace ' + sinceLast + (sinceLast === 1 ? ' día' : ' días')}</span></div>
     </section>
+
+    <h2 class="h2">Historial</h2>
+    ${cargasHist()}
   </main>`;
 }
 
@@ -457,7 +536,7 @@ function screenAjustes() {
       ${row('cfg-coche', 'Coche y kilómetros', fmtDate(c.entrega))}
       ${row('cfg-rev', 'Intervalo de revisión', c.revMeses + ' m · ' + fmtN(c.revKm) + ' km')}
       ${row('cfg-lugares', 'Lugares de carga y precios', c.lugares.length + ' lugares')}
-      ${row('cfg-gas', 'Comparar con gasolina', fmtN(c.gasL100, 1) + ' L · ' + fmtN(c.gasPrecio, 2) + ' €')}
+      ${row('cfg-gas', 'Tu otro coche (gasolina)', fmtN(c.gasL100, 1) + ' L · ' + fmtN(c.gasPrecio, 2) + ' €')}
     </ul>
 
     <h2 class="h2">Mantenimiento hecho</h2>
@@ -493,7 +572,7 @@ function renderSheet() {
     ], 'Los km al año solo se usan hasta que tengas al menos dos semanas de cargas con kilómetros. Después la app usa tu media real.');
     case 'cfg-rev': return sheetCfg('Intervalo de revisión', [['revMeses', 'Cada (meses)', 'num'], ['revKm', 'Cada (km)', 'num']],
       'El manual del ATTO 3 dice 12 meses o 20.000 km. BYD España anunció 2 años o 30.000 km para sus eléctricos: pon el que te confirme el concesionario.');
-    case 'cfg-gas': return sheetCfg('Comparar con gasolina', [['gasL100', 'Consumo (L/100 km)', 'dec'], ['gasPrecio', 'Precio (€/L)', 'dec']],
+    case 'cfg-gas': return sheetCfg('Tu otro coche (gasolina)', [['gasL100', 'Consumo (L/100 km)', 'dec'], ['gasPrecio', 'Precio (€/L)', 'dec']],
       'Para calcular el ahorro: lo que habrías gastado con un coche de gasolina haciendo los mismos km.');
     case 'cfg-lugares': return sheetLugares(f);
     case 'help': return sheetHelp();
@@ -755,6 +834,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.act === 'import' && t.files && t.files[0]) { importData(t.files[0]); t.value = ''; }
+  if (t.dataset.act === 'foto' && t.files && t.files[0]) { setFoto(t.files[0]); t.value = ''; }
 });
 
 // ---------- Inicio ----------
