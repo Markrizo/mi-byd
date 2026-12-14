@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que abra sin conexión.
 // Sube VERSION cada vez que cambies archivos para que el móvil descargue la nueva versión.
-const VERSION = 'mi-byd-v1';
+const VERSION = 'mi-byd-v2';
 const FILES = [
   './',
   'index.html',
