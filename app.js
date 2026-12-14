@@ -341,7 +341,7 @@ function screenInicio() {
   const foto = FOTO
     ? `<label class="car-photo has" aria-label="Cambiar la foto del coche"><img src="${FOTO}" alt="${esc(D.cfg.coche)}"><span class="car-photo-edit">${icon(P.camera, 16)} Cambiar</span><input type="file" accept="image/*" data-act="foto" class="hide"></label>
        <button class="link" data-act="foto-quitar" style="align-self:center;margin-top:-6px">Volver a la imagen del Atto 3</button>`
-    : `<label class="car-photo png" aria-label="Poner tu propia foto del coche"><img src="atto3.png" alt="${esc(D.cfg.coche)} azul"><span class="car-photo-edit">${icon(P.camera, 16)} Tu foto</span><input type="file" accept="image/*" data-act="foto" class="hide"></label>`;
+    : `<label class="car-photo png" aria-label="Poner tu propia foto del coche"><img src="atto3.png?v=5" alt="${esc(D.cfg.coche)} azul"><span class="car-photo-edit">${icon(P.camera, 16)} Tu foto</span><input type="file" accept="image/*" data-act="foto" class="hide"></label>`;
 
   return `<main class="screen">
     ${head('Mi BYD', 'Hola')}
