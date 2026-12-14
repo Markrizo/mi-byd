@@ -138,6 +138,14 @@ let D = load();
 const FOTO_KEY = 'miByd.foto';
 function loadFoto() { try { return localStorage.getItem(FOTO_KEY); } catch (e) { return null; } }
 let FOTO = loadFoto();
+// v4: la imagen del Atto 3 (atto3.png) pasa a ser la de Inicio. Una foto puesta antes en el móvil la tapaba,
+// así que se quita una sola vez. Después se puede volver a poner otra con el botón Tu foto.
+try {
+  if (localStorage.getItem('miByd.fotoDefecto') !== '1') {
+    localStorage.removeItem(FOTO_KEY); FOTO = null;
+    localStorage.setItem('miByd.fotoDefecto', '1');
+  }
+} catch (e) { /* sin almacenamiento: no pasa nada */ }
 function setFoto(file) {
   const rd = new FileReader();
   rd.onload = () => {
@@ -331,7 +339,8 @@ function screenInicio() {
   const nextEvery = next.def.every[0] && !next.def.every[1] ? (next.def.every[0] === 1 ? 'cada mes' : 'cada ' + next.def.every[0] + ' meses') : (next.dueKm != null ? 'a los ' + km(next.dueKm) : '');
 
   const foto = FOTO
-    ? `<label class="car-photo has" aria-label="Cambiar la foto del coche"><img src="${FOTO}" alt="${esc(D.cfg.coche)}"><span class="car-photo-edit">${icon(P.camera, 16)} Cambiar</span><input type="file" accept="image/*" data-act="foto" class="hide"></label>`
+    ? `<label class="car-photo has" aria-label="Cambiar la foto del coche"><img src="${FOTO}" alt="${esc(D.cfg.coche)}"><span class="car-photo-edit">${icon(P.camera, 16)} Cambiar</span><input type="file" accept="image/*" data-act="foto" class="hide"></label>
+       <button class="link" data-act="foto-quitar" style="align-self:center;margin-top:-6px">Volver a la imagen del Atto 3</button>`
     : `<label class="car-photo png" aria-label="Poner tu propia foto del coche"><img src="atto3.png" alt="${esc(D.cfg.coche)} azul"><span class="car-photo-edit">${icon(P.camera, 16)} Tu foto</span><input type="file" accept="image/*" data-act="foto" class="hide"></label>`;
 
   return `<main class="screen">
@@ -761,6 +770,7 @@ document.addEventListener('click', (e) => {
   switch (act) {
     case 'tab': S.tab = el.dataset.v; render(); window.scrollTo(0, 0); break;
     case 'new': newCarga(); break;
+    case 'foto-quitar': try { localStorage.removeItem(FOTO_KEY); } catch (e) {} FOTO = null; render.keep = true; render(); toast('Imagen del Atto 3 puesta'); break;
     case 'edit': editCarga(el.dataset.id); break;
     case 'close': closeSheet(); break;
     case 'pick': S.form[el.dataset.k] = el.dataset.v; if (el.dataset.k === 'lugar') S.form.precioTocado = false; render(); break;
