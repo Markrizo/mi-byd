@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que abra sin conexión.
 // Sube VERSION cada vez que cambies archivos para que el móvil descargue la nueva versión.
-const VERSION = 'mi-byd-v2';
+const VERSION = 'mi-byd-v3';
 const FILES = [
   './',
   'index.html',
@@ -9,7 +9,8 @@ const FILES = [
   'manifest.webmanifest',
   'icon-180.png',
   'icon-192.png',
-  'icon-512.png'
+  'icon-512.png',
+  'atto3.png'
 ];
 
 self.addEventListener('install', (e) => {
