@@ -223,7 +223,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 
 /* ---------- Inicio con foto, Ahorro ---------- */
 .car-photo { display: block; position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 22px; overflow: hidden; background: var(--card); cursor: pointer; }
-.car-photo:not(.has) { border: 1.5px dashed #3A3A42; }
+.car-photo.png { background: radial-gradient(120% 90% at 50% 100%, #1F3550 0%, var(--card) 60%); }
+.car-photo.png img { object-fit: contain; padding: 18px 14px 26px; }
 .car-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .car-photo-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text3); font-size: 14px; text-align: center; padding: 0 24px; }
 .car-photo-edit { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 17px; background: rgba(10, 10, 12, 0.72); font-size: 13px; font-weight: 600; }
